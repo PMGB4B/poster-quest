@@ -74,10 +74,8 @@ textarea{min-height:130px;resize:vertical}
    ===================================================================== */
 const CONGRESS = "Poster Quest";
 const POSTERS = [
-  {id:"1", title:"Poster 1 – replace with your title", authors:"Authors, affiliation", summary:"Replace this with a one or two sentence summary of the research.", keywords:[], color:["#2f6fed","#7b4bd8"], img:""},
-  {id:"2", title:"Poster 2 – replace with your title", authors:"Authors, affiliation", summary:"Replace this with a one or two sentence summary of the research.", keywords:[], color:["#e4572e","#f3a712"], img:""},
-  {id:"3", title:"Poster 3 – replace with your title", authors:"Authors, affiliation", summary:"Replace this with a one or two sentence summary of the research.", keywords:[], color:["#1f9d6b","#2bb3c0"], img:""},
-  {id:"4", title:"Poster 4 – replace with your title", authors:"Authors, affiliation", summary:"Replace this with a one or two sentence summary of the research.", keywords:[], color:["#c2185b","#7b1fa2"], img:""}
+  {id:"1", title:"Neural Mesh Dynamics", authors:"Authors, affiliation", summary:"Replace this with a one or two sentence summary of the research.", keywords:["neural","network","mesh","dynamic","node","connect"], color:["#2f6fed","#7b4bd8"], img:"posters/poster-01.jpeg"},
+  {id:"2", title:"Synthetic Photosynthesis", authors:"Authors, affiliation", summary:"Replace this with a one or two sentence summary of the research.", keywords:["photosynth","light","solar","energy","carbon","catal","membrane"], color:["#e4572e","#f3a712"], img:"posters/poster-02.jpeg"}
 ];
 
 /* ============================ helpers ============================ */
@@ -163,8 +161,8 @@ function showAlbum(){
       h('div',{class:'meta'}, got ? p.authors : 'Find this poster and scan its QR code'));
   }));
   const code = h('input',{type:'text',inputmode:'numeric',placeholder:'Poster number, e.g. 3','aria-label':'Poster number',style:'max-width:200px'});
-  const go = () => { const p = byId(code.value.trim().replace(/^#/,'')); if (p) go(p.id); };
-  code.addEventListener('keydown', e => { if (e.key==='Enter') go(); });
+  const openTyped = () => { const p = byId(code.value.trim().replace(/^#/,'')); if (p) go(p.id); };
+  code.addEventListener('keydown', e => { if (e.key==='Enter') openTyped(); });
   $app.replaceChildren(
     h('div',{class:'panel'},
       h('div',{class:'count'}, done===tot && tot ? `🎉 Complete! You collected all ${tot} posters.` : `${done} of ${tot} posters collected`),
@@ -173,7 +171,7 @@ function showAlbum(){
     grid,
     h('div',{class:'panel'},
       h('div',{class:'small'}, 'QR not working? Type the poster number:'),
-      h('div',{class:'row',style:'margin-top:8px'}, code, h('button',{class:'btn ghost',onclick:go},'Open poster'))),
+      h('div',{class:'row',style:'margin-top:8px'}, code, h('button',{class:'btn ghost',onclick:openTyped},'Open poster'))),
     h('p',{class:'small'}, h('a',{href:'?organizer',style:'color:inherit'},'Organiser view')));
 }
 
@@ -259,14 +257,5 @@ function route(){
 window.addEventListener('popstate', route);
 loadLocal(); route();
 </script>
-  <h2>Poster Hunt: Catch Them All</h2>
-
-<a href="posters/poster-01.jpeg">
-  <img src="posters/poster-01.jpeg" alt="Poster 1" width="250">
-</a>
-
-<a href="posters/poster-02.jpeg">
-  <img src="posters/poster-02.jpeg" alt="Poster 2" width="250">
-</a>
 </body>
 </html>
