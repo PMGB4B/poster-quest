@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poster Quest – Catch them all</title>
+<meta name="description" content="Poster Quest: scan the QR code at each poster, share what interested you, and collect them all.">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#14213d;--mute:#5b6783;--line:#dde3f0;--acc:#2f6fed;--ok:#1f9d6b;--bad:#c93a4b;--warn:#b7791f}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1524;--card:#192238;--ink:#eef2fb;--mute:#9aa7c4;--line:#2a3555;--acc:#6b9bff;--ok:#3ecf97;--bad:#ff7a89;--warn:#f0b35a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header.top{padding:22px 18px 16px;max-width:880px;margin:0 auto}
+header.top h1{margin:0;font-size:1.6rem;letter-spacing:-.01em}
+header.top p{margin:4px 0 0;color:var(--mute)}
+main{max-width:880px;margin:0 auto;padding:0 18px 60px}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:12px 0 4px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--ok));width:0;transition:width .5s}
+.count{font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;margin-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;position:relative;text-align:left;padding:0;color:inherit;font:inherit}
+.card:focus-visible,button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.art{aspect-ratio:3/4;display:flex;align-items:flex-end;padding:12px;color:#fff;position:relative;background-size:cover;background-position:center}
+.art .num{position:absolute;top:8px;left:12px;font-size:2.6rem;font-weight:800;opacity:.35}
+.art .t{font-weight:700;font-size:.98rem;line-height:1.25;text-shadow:0 1px 6px rgba(0,0,0,.45)}
+.card.locked .art{filter:grayscale(1) brightness(.85) contrast(.9)}
+.card.locked{opacity:.92}
+.meta{padding:10px 12px;font-size:.85rem;color:var(--mute);min-height:48px}
+.badge{position:absolute;top:8px;right:8px;background:var(--ok);color:#fff;border-radius:99px;padding:2px 10px;font-size:.78rem;font-weight:700}
+.badge.lock{background:#59627a}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:16px}
+.back{background:none;border:0;color:var(--acc);font:inherit;cursor:pointer;padding:6px 0;margin-top:8px}
+textarea,input[type=text]{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
+textarea{min-height:130px;resize:vertical}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:11px 18px;font:inherit;font-weight:650;cursor:pointer}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.ghost{background:transparent;color:var(--acc);border:1px solid var(--line)}
+.msg{margin-top:10px;padding:10px 12px;border-radius:10px;font-size:.95rem}
+.msg.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.msg.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.msg.info{background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.small{font-size:.85rem;color:var(--mute)}
+.hero{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:18px}
+@media (max-width:640px){.hero{grid-template-columns:1fr}}
+.hero .art{border-radius:12px}
+.qrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-top:14px}
+.qrbox{background:#fff;color:#111;border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+.qrbox .q{display:flex;justify-content:center;margin:8px 0}
+.qrbox .q img,.qrbox .q canvas{max-width:100%;height:auto}
+.sub{border-top:1px solid var(--line);padding:10px 0}
+.sub:first-child{border-top:0}
+.cheer{font-size:1.1rem;font-weight:700;color:var(--ok)}
+</style>
+
+<header class="top">
+  <h1 id="ttl">Poster Quest</h1>
+  <p id="sub">Visit the posters, scan the QR codes and collect them all.</p>
+</header>
+<main id="app" aria-live="polite"></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+/* =====================================================================
+   1) EDIT YOUR POSTERS HERE
+   id: "1","2",...  | title, authors | summary: 1-2 sentences (also used by the AI check)
+   keywords: words that should relate to the poster (used by the offline check)
+   img: optional URL/data URI of the real poster picture (otherwise a coloured placeholder is shown)
+   ===================================================================== */
+const CONGRESS = "Poster Quest";
+const POSTERS = [
+  {id:"1", title:"Poster 1 – replace with your title", authors:"Authors, affiliation", summary:"Replace this with a one or two sentence summary of the research.", keywords:[], color:["#2f6fed","#7b4bd8"], img:""},
+  {id:"2", title:"Poster 2 – replace with your title", authors:"Authors, affiliation", summary:"Replace this with a one or two sentence summary of the research.", keywords:[], color:["#e4572e","#f3a712"], img:""},
+  {id:"3", title:"Poster 3 – replace with your title", authors:"Authors, affiliation", summary:"Replace this with a one or two sentence summary of the research.", keywords:[], color:["#1f9d6b","#2bb3c0"], img:""},
+  {id:"4", title:"Poster 4 – replace with your title", authors:"Authors, affiliation", summary:"Replace this with a one or two sentence summary of the research.", keywords:[], color:["#c2185b","#7b1fa2"], img:""}
+];
+
+/* ============================ helpers ============================ */
+const $app = document.getElementById('app');
+const LS = 'posterquest_v1';
+let collected = {};          // id -> {text, at, ai}
+
+function h(tag, attrs, ...kids){
+  const e = document.createElement(tag);
+  for (const k in (attrs||{})){
+    if (k==='class') e.className = attrs[k];
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]);
+    else if (attrs[k]!==false && attrs[k]!=null) e.setAttribute(k, attrs[k]);
+  }
+  kids.flat().forEach(c => { if (c!=null && c!==false) e.append(c.nodeType ? c : document.createTextNode(String(c))); });
+  return e;
+}
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function loadLocal(){ try{ collected = JSON.parse(lsGet(LS)||'{}') || {}; }catch(e){ collected = {}; } }
+function saveLocal(){ lsSet(LS, JSON.stringify(collected)); }
+const byId = id => POSTERS.find(p => p.id === String(id));
+const nDone = () => POSTERS.filter(p => collected[p.id]).length;
+const timeout = (p, ms) => Promise.race([p, new Promise((_,r) => setTimeout(() => r(new Error('timeout')), ms))]);
+
+function art(p, locked, big){
+  const bg = p.img ? `url("${p.img}")` : `linear-gradient(145deg,${p.color[0]},${p.color[1]})`;
+  const a = h('div', {class:'art', style:`background-image:${bg}`},
+    h('span',{class:'num','aria-hidden':'true'}, '#'+p.id),
+    p.img ? null : h('span',{class:'t'}, p.title));
+  return a;
+}
+
+/* ===================== text checks (offline layer) ===================== */
+const BAD = new Set(('fuck fucking fucked fucker motherfucker shit shitty bullshit bitch asshole bastard cunt dick dickhead pussy slut whore idiot idiots stupid moron retard retarded dumbass jackass crap nigger nigga faggot ' +
+ 'puta puto putas mierda joder jodete cabron cabrones gilipollas coño pendejo imbecil estupido estupida zorra hijoputa culero ' +
+ 'merde connard connasse salope putain enculer ' +
+ 'cabro collons fill_de_puta').split(' '));
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+
+function localCheck(text, p){
+  const t = text.trim().replace(/\s+/g,' ');
+  const words = (t.match(/\p{L}[\p{L}'’-]*/gu) || []);
+  const letters = (t.match(/\p{L}/gu) || []).length;
+  const nonSpace = t.replace(/\s/g,'').length;
+  if (t.length < 40 || words.length < 7) return 'Please write at least a full sentence (about 7 words).';
+  if (t.length > 800) return 'Please keep it under 800 characters.';
+  if (letters / Math.max(nonSpace,1) < 0.75) return 'That looks like it has too many symbols or numbers. Please use words.';
+  if (/(.)\1{4,}/u.test(t)) return 'That looks like repeated characters. Please write a real comment.';
+  const n = norm(t);
+  if (/asdf|qwer|zxcv|sdfg|dfgh|hjkl|ñlkj|qaz|wsx/.test(n)) return 'That looks like random typing. Please write a real comment.';
+  const toks = words.map(norm);
+  if (toks.some(w => BAD.has(w))) return 'Please keep it respectful – no insults or offensive words.';
+  const avg = toks.join('').length / toks.length;
+  if (avg < 2.2 || avg > 14) return 'That does not look like a natural sentence. Please rephrase.';
+  const withVowel = toks.filter(w => /[aeiouy]/.test(w) || w.length<=3).length / toks.length;
+  if (withVowel < 0.8) return 'That looks like gibberish. Please write a real comment.';
+  if (new Set(toks).size / toks.length < 0.5) return 'Too much repetition. Please write a real comment.';
+  return null;
+}
+function keywordHit(text, p){
+  const kws = (p.keywords||[]).map(norm).filter(Boolean);
+  if (!kws.length) return true;                     // nothing configured: cannot judge offline
+  const n = norm(text);
+  return kws.some(k => n.includes(k));
+}
+/* ============================ persistence ============================ */
+async function persist(p, rec){ collected[p.id] = rec; saveLocal(); }
+function go(id){ const u = id ? '?poster='+id : location.pathname; history.pushState({},'',u); route(); window.scrollTo(0,0); }
+
+/* ================================ views ================================ */
+function setHead(t, s){ document.getElementById('ttl').textContent = t; document.getElementById('sub').textContent = s; }
+
+function showAlbum(){
+  setHead(CONGRESS, 'Visit the posters, scan the QR codes and collect them all.');
+  const done = nDone(), tot = POSTERS.length;
+  const bar = h('div',{class:'bar',role:'progressbar','aria-valuemin':0,'aria-valuemax':tot,'aria-valuenow':done}, h('i',{style:`width:${tot?done/tot*100:0}%`}));
+  const grid = h('div',{class:'grid'}, POSTERS.map(p => {
+    const got = !!collected[p.id];
+    return h('button',{class:'card'+(got?'':' locked'), onclick:()=>go(p.id), 'aria-label':`Poster ${p.id}: ${p.title}, ${got?'collected':'not collected yet'}`},
+      art(p, !got),
+      h('span',{class:'badge'+(got?'':' lock')}, got?'✓ Collected':'Not yet'),
+      h('div',{class:'meta'}, got ? p.authors : 'Find this poster and scan its QR code'));
+  }));
+  const code = h('input',{type:'text',inputmode:'numeric',placeholder:'Poster number, e.g. 3','aria-label':'Poster number',style:'max-width:200px'});
+  const go = () => { const p = byId(code.value.trim().replace(/^#/,'')); if (p) go(p.id); };
+  code.addEventListener('keydown', e => { if (e.key==='Enter') go(); });
+  $app.replaceChildren(
+    h('div',{class:'panel'},
+      h('div',{class:'count'}, done===tot && tot ? `🎉 Complete! You collected all ${tot} posters.` : `${done} of ${tot} posters collected`),
+      bar,
+      h('div',{class:'small'}, 'Scan the QR code next to a poster, then share what interested you most or an idea to extend the work.')),
+    grid,
+    h('div',{class:'panel'},
+      h('div',{class:'small'}, 'QR not working? Type the poster number:'),
+      h('div',{class:'row',style:'margin-top:8px'}, code, h('button',{class:'btn ghost',onclick:go},'Open poster'))),
+    h('p',{class:'small'}, h('a',{href:'?organizer',style:'color:inherit'},'Organiser view')));
+}
+
+function showPoster(id){
+  const p = byId(id);
+  if (!p) return showAlbum();
+  setHead(CONGRESS, `Poster ${p.id} of ${POSTERS.length}`);
+  const got = collected[p.id];
+  const info = h('div',{},
+    h('h2',{style:'margin:0 0 4px'}, p.title),
+    h('div',{class:'small'}, p.authors),
+    h('p',{}, p.summary));
+  const wrap = h('div',{class:'panel'}, h('div',{class:'hero'}, h('div',{class:'card'+(got?'':' locked'),style:'cursor:default'}, art(p,!got)), info));
+  const out = [h('button',{class:'back',onclick:()=>go()}, '← My album'), wrap];
+
+  if (got){
+    wrap.append(h('div',{class:'msg ok',style:'margin-top:14px'}, '✓ Poster collected'));
+    out.push(h('div',{class:'panel'}, h('div',{class:'small'},'Your comment'), h('p',{style:'margin:6px 0 0'}, got.text)));
+    out.push(h('div',{class:'row',style:'margin-top:14px'}, h('button',{class:'btn',onclick:()=>go()},'Back to album')));
+  } else {
+    const ta = h('textarea',{id:'cm',maxlength:'800','aria-describedby':'hint',placeholder:'e.g. I found the … most interesting because … / An idea: what if the authors also tried …'});
+    const cnt = h('span',{class:'small'},'0 / 800');
+    ta.addEventListener('input',()=>{ cnt.textContent = ta.value.length+' / 800'; });
+    const msg = h('div',{});
+    const btn = h('button',{class:'btn'},'Collect this poster');
+    btn.addEventListener('click', async () => {
+      const text = ta.value.trim().replace(/\s+/g,' ');
+      msg.replaceChildren();
+      const bad = localCheck(text, p);
+      if (bad) return msg.append(h('div',{class:'msg bad'}, bad));
+      btn.disabled = true; btn.textContent = 'Checking…';
+      if (!keywordHit(text, p)){
+        btn.disabled = false; btn.textContent = 'Collect this poster';
+        return msg.append(h('div',{class:'msg bad'}, 'Please relate your comment to this poster’s topic (mention a concept from the research).'));
+      }
+      await persist(p, {text, at:new Date().toISOString()});
+      showPoster(p.id);
+      if (nDone()===POSTERS.length) $app.prepend(h('div',{class:'msg ok cheer'},'🎉 You collected them all!'));
+    });
+    out.push(h('div',{class:'panel'},
+      h('label',{for:'cm',style:'font-weight:650'},'What did you find most interesting about this research – or what new idea could be added to it?'),
+      h('div',{id:'hint',class:'small',style:'margin:4px 0 8px'},'A few honest sentences are enough. Insults, gibberish or off-topic text will be rejected.'),
+      ta, h('div',{class:'row',style:'justify-content:space-between;margin-top:8px'}, cnt, btn), msg,
+      h('div',{class:'small',style:'margin-top:8px'},'Your album is saved only on this device.')));
+  }
+  $app.replaceChildren(...out);
+}
+
+function showOrganizer(){
+  setHead('Organiser', 'Print the QR codes and put one next to each poster.');
+  const key = 'posterquest_base';
+  const inp = h('input',{type:'text',placeholder:'https://your-site.example/','aria-label':'Public link of this app',value:lsGet(key)||(location.protocol==='https:'?location.origin+location.pathname:'')});
+  const grid = h('div',{class:'qrs'});
+  const draw = () => {
+    const base = inp.value.trim().replace(/[?#].*$/,'');
+    lsSet(key, base);
+    grid.replaceChildren();
+    if (!/^https:\/\//.test(base)) { grid.append(h('div',{class:'msg info'},'Paste the public link of this app above to generate the QR codes.')); return; }
+    POSTERS.forEach(p => {
+      const url = base + '?poster=' + p.id;
+      const q = h('div',{class:'q'});
+      const box = h('div',{class:'qrbox'}, h('strong',{}, `Poster ${p.id}`), q, h('div',{style:'font-size:.78rem;word-break:break-all'}, 'Or type the number '+p.id), h('div',{style:'font-size:.72rem;color:#555;margin-top:4px;word-break:break-all'}, url));
+      grid.append(box);
+      try{ new QRCode(q,{text:url,width:176,height:176,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ q.textContent='QR library not loaded'; }
+    });
+  };
+  inp.addEventListener('change', draw);
+  $app.replaceChildren(
+    h('button',{class:'back',onclick:()=>go()}, '← Album'),
+    h('div',{class:'panel'}, h('label',{style:'font-weight:650'},'Public link of this app'), h('div',{class:'row',style:'margin-top:6px'}, inp, h('button',{class:'btn',onclick:draw},'Generate QR codes')),
+      h('div',{class:'small',style:'margin-top:6px'},'Right-click (or long-press) a QR code to save it as an image, or take a screenshot.')),
+    grid,
+    h('div',{class:'panel'}, h('button',{class:'btn ghost',onclick:()=>{ if (confirm('Reset the album on this device?')) { collected={}; saveLocal(); go(); } }},'Reset my album (testing)')));
+  draw();
+}
+
+function route(){
+  const q = new URLSearchParams(location.search);
+  if (q.has('poster')) showPoster(q.get('poster'));
+  else if (q.has('organizer')) showOrganizer();
+  else showAlbum();
+}
+window.addEventListener('popstate', route);
+loadLocal(); route();
+</script>
+</body>
+</html>
